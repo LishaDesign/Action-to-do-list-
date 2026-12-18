@@ -48,6 +48,7 @@ nav button.on{background:#fff}nav button b{display:flex;height:24px;align-items:
 .mb{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:2px 10px;color:var(--dg);font-size:22px}
 .bd{position:absolute;top:0;right:4px;background:#D0453F;color:#fff;border-radius:9px;font-size:10px;font-style:normal;padding:0 5px;font-weight:700;line-height:15px}
 .nl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tools .chip{background:var(--mint2)}
 .hint{color:var(--mute);font-size:12px;text-align:center;margin-top:6px}
 #cm{position:fixed;inset:0;z-index:15}.cmm{position:fixed;background:#fff;border:2.5px solid var(--ink);border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:5px;box-shadow:0 6px 0 #0003}.cmo{display:flex;align-items:center;gap:8px;border:2.5px solid #d2d2d2;background:#fff;border-radius:12px;padding:5px 14px;font-size:15px;min-width:150px}.cmo.on{border-color:var(--ink);font-weight:600}
 svg.i{vertical-align:-3px;flex:none}
@@ -124,7 +125,7 @@ const cowBar=(cur,fn)=>`<div class="cows">${Object.entries(PRI).map(([k,p])=>`<b
 function setP(p){flush();np=p;render()}
 function setC(p){cv=p;render()}
 function vPage(){const l=sortT(S.tasks.filter(t=>t.cat===tab));
-return `<section class="card sec"><div class="sh" onclick="editCat('${tab}')" style="cursor:pointer">${ci(tab,22)} ${esc(cn(tab))}<span style="margin-left:auto;display:flex" aria-label="Edit title and emoji"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B7F3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></div>${l.map(t=>row(t)).join('')}${blank()}</section>`}
+return `<section class="card sec"><div class="sh" onclick="editCat('${tab}')" style="cursor:pointer">${ci(tab,22)} ${esc(cn(tab))}<span style="margin-left:auto;display:flex" aria-label="Edit title and emoji"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B7F3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></div>${l.map(t=>row(t)).join('')}${blank()}<div class="tools"><button class="chip" onclick="dictate()">🎤 Dictate a list</button><button class="chip" onclick="shareList(0)">📤 Share / copy</button></div></section>`}
 function vCows(){const l=S.tasks.filter(t=>t.pri===cv).sort((a,b)=>CK.indexOf(a.cat)-CK.indexOf(b.cat));
 return `<section class="card sec"><div class="sh">${I(PRI[cv][1],24)} ${PRI[cv][0]} · all lists</div>${l.map(t=>row(t,1)).join('')||'<div class="empty">No cows here.</div>'}${cowBar(cv,'setC')}</section>`}
 function render(){flush();S.tasks=S.tasks.filter(t=>t.text.trim());const y=v.scrollTop;nav.innerHTML=[...CK,'cows'].map(k=>{const n=S.tasks.filter(x=>(k==='cows'||x.cat===k)&&x.due&&x.due<=TODAY).length;return `<button class="${tab===k?'on':''}" onclick="go('${k}')"><b>${k==='cows'?I('walk',24):ci(k,24)}</b><span class="nl">${esc(k==='cows'?'Cows':lab(k))}</span>${n?`<em class="bd">${n}</em>`:''}</button>`}).join('');
@@ -147,7 +148,7 @@ m.innerHTML=`<div style="position:absolute;inset:0" onclick="closeCm()"></div><d
 document.body.appendChild(m);const mm=m.querySelector('.cmm'),h=mm.offsetHeight;
 mm.style.right=Math.max(8,innerWidth-r.right)+'px';mm.style.top=(r.bottom+h+12>innerHeight?Math.max(8,r.top-h-6):r.bottom+4)+'px'}
 function setPri(id,k){if(id==='new'){np=k;closeCm();document.getElementById('nc').innerHTML=I(PRI[k][1],26);return}find('tasks',id).pri=k;closeCm();render()}
-function closeSheet(){sh.classList.remove('on');render()}
+function closeSheet(){micStop();sh.classList.remove('on');render()}
 function sheetD(id){const t=find('tasks',id);sh.innerHTML=`<div class="box"><div style="font-weight:700;font-size:18px">Task options</div><small>${esc(t.text)}</small><div class="hint" style="text-align:left;margin:0">Complete by (optional)</div><input type="date" value="${t.due||''}" onchange="find('tasks','${id}').due=this.value;save()"><button class="chip" style="align-self:flex-start" onclick="find('tasks','${id}').due='';sheetD('${id}')">Clear date</button><div class="hint" style="text-align:left;margin:0">Move to another list</div><div class="chips">${CK.filter(k=>k!==t.cat).map(k=>`<button class="chip" onclick="mvTo('${id}','${k}')">${ci(k,18)} ${esc(cn(k))}</button>`).join('')}</div><button class="go" onclick="closeSheet()">Done</button><button class="chip" style="align-self:center;border-color:#C8402F;color:#C8402F" onclick="rmT('${id}')">Delete task</button></div>`;sh.classList.add('on')}
 function editCat(k){const c=S.cats[k]||{};sh.innerHTML=`<div class="box"><div style="font-weight:700;font-size:18px">Edit this list</div>
 <div class="hint" style="text-align:left;margin:0">Title</div><input id="ce-n" value="${esc(cn(k))}" maxlength="24" oninput="setCat('${k}','name',this.value)">
@@ -157,6 +158,26 @@ function editCat(k){const c=S.cats[k]||{};sh.innerHTML=`<div class="box"><div st
 function setCat(k,f,v){S.cats[k]=S.cats[k]||{};S.cats[k][f]=v;save()}
 function pickE(k,e){setCat(k,'emoji',e);document.getElementById('ce-e').value=e}
 function resetCat(k){delete S.cats[k];save();editCat(k)}
+function toast(m){tt.textContent=m;tt.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>tt.classList.remove('on'),2200)}
+let REC=null,recOn=false;
+function dictate(){sh.innerHTML=`<div class="box"><div style="font-weight:700;font-size:18px">Dictate a list</div><small>Tap the microphone and say your items. Pause between items, or say “next item”. You can fix lines, or paste a list, before adding. No microphone button? Tap the box and use the microphone on your keyboard, with each item on its own line.</small><button class="go" id="mic" onclick="micTog()">🎤 Start dictating</button><div id="interim" class="hint" style="min-height:16px;margin:0"></div><textarea id="dtx" rows="7" placeholder="One item per line"></textarea><button class="go" onclick="addDict()">Add to ${esc(cn(tab))}</button></div>`;sh.classList.add('on')}
+function addLines(s){const a=s.split(/\b(?:next item|new line|next line)\b/i).map(x=>x.trim().replace(/^[,.]\s*/,'')).filter(Boolean);const el=document.getElementById('dtx');if(!el)return;el.value=(el.value&&!el.value.endsWith('\n')?el.value+'\n':el.value)+a.map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join('\n')+(a.length?'\n':'')}
+function micTog(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=document.getElementById('mic'),im=document.getElementById('interim');
+if(!SR){im.textContent='Dictation isn’t available in this browser. Tap the box and use your keyboard’s microphone instead.';return}
+if(recOn){micStop();return}
+const r=REC=new SR();r.lang=navigator.language||'en-GB';r.continuous=true;r.interimResults=true;
+r.onresult=e=>{let x='';for(let i=e.resultIndex;i<e.results.length;i++){const q=e.results[i];if(q.isFinal)addLines(q[0].transcript);else x+=q[0].transcript}const n=document.getElementById('interim');if(n)n.textContent=x};
+r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){recOn=false;const n=document.getElementById('interim');if(n)n.textContent='Microphone is switched off for this page. Allow it in your browser settings, or use your keyboard’s microphone.'}};
+r.onend=()=>{if(recOn&&REC===r){try{r.start()}catch(x){}}else{const b=document.getElementById('mic');if(b)b.textContent='🎤 Start dictating'}};
+try{r.start();recOn=true;m.textContent='⏹ Stop listening'}catch(x){}}
+function micStop(){recOn=false;const r=REC;REC=null;try{r&&r.stop()}catch(x){}const b=document.getElementById('mic');if(b)b.textContent='🎤 Start dictating'}
+function addDict(){const el=document.getElementById('dtx');const a=el.value.split('\n').map(x=>x.replace(/^\s*(?:[-*•▢☐□✓✔]|\d+[.)]|\[[ xX]?\])\s*/,'').trim()).filter(Boolean);
+if(!a.length){el.focus();return}a.forEach(x=>S.tasks.push({id:uid(),text:x,cat:tab,sub:'',pri:np,due:''}));micStop();sh.classList.remove('on');render();toast('Added '+a.length+(a.length>1?' items':' item'))}
+const lt=k=>{const l=sortT(S.tasks.filter(t=>t.cat===k));return cn(k)+'\n'+(l.map(t=>'☐ '+t.text+(t.due?' (by '+nm(t.due)+')':'')).join('\n')||'(nothing yet)')};
+function shareList(all){const s=all?CK.map(lt).join('\n\n'):lt(tab);sh.innerHTML=`<div class="box"><div style="font-weight:700;font-size:18px">Share or copy</div><div class="chips"><button class="chip ${all?'':'on'}" onclick="shareList(0)">This list</button><button class="chip ${all?'on':''}" onclick="shareList(1)">All lists</button></div><textarea id="shtx" rows="9">${esc(s)}</textarea><button class="go" onclick="cpy()">Copy</button>${navigator.share?'<button class="go" style="background:var(--mint2)" onclick="sharef()">Share…</button>':''}<button class="go" style="background:#fff" onclick="closeSheet()">Done</button></div>`;sh.classList.add('on')}
+function cpy(){const el=document.getElementById('shtx'),s=el.value,ok=()=>toast('Copied! Now paste it anywhere'),old=()=>{el.select();try{document.execCommand('copy');ok()}catch(e){toast('Press and hold the text to copy it')}};
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,old);else old()}
+function sharef(){navigator.share({title:'To Moo Lists',text:document.getElementById('shtx').value}).catch(()=>{})}
 function mvTo(id,k){find('tasks',id).cat=k;closeSheet()}
 function rmT(id){sh.classList.remove('on');undoable('Deleted',()=>{S.tasks=S.tasks.filter(t=>t.id!==id)})}
 function help(){sh.innerHTML=`<div class="box"><div style="font-weight:700;font-size:18px">How To Moo Lists work</div>
@@ -165,7 +186,7 @@ function help(){sh.innerHTML=`<div class="box"><div style="font-weight:700;font-
 <div class="st"><i>3</i><span>Tap the circle when it’s done: MOO, and it’s gone.</span></div>
 <div class="st"><i>4</i><span>Hold your finger on a task’s cow for options: an optional complete-by date, move it to another list, or delete it. A red number on a button means tasks are due.</span></div>
 <div class="st"><i>5</i><span>The Cows tab shows all urgent, soon or sometime tasks from every list.</span></div>
-<div class="st"><i>7</i><span>Tap a list’s green title bar to rename it or change its emoji.</span></div><div class="st"><i>6</i><span>Your lists live on this device. Add this page to your Home Screen, and now and then use Backup so nothing is lost.</span></div><button class="go" style="background:var(--mint2)" onclick="bk()">Backup and restore</button><button class="go" onclick="closeSheet()">Got it</button></div>`;sh.classList.add('on')}
+<div class="st"><i>8</i><span>Under each list: Dictate a list to speak or paste several items at once, and Share / copy to send a list or paste it anywhere.</span></div><div class="st"><i>7</i><span>Tap a list’s green title bar to rename it or change its emoji.</span></div><div class="st"><i>6</i><span>Your lists live on this device. Add this page to your Home Screen, and now and then use Backup so nothing is lost.</span></div><button class="go" style="background:var(--mint2)" onclick="bk()">Backup and restore</button><button class="go" onclick="closeSheet()">Got it</button></div>`;sh.classList.add('on')}
 function bk(){sh.innerHTML=`<div class="box"><div style="font-weight:700;font-size:18px">Backup and restore</div><small>Your lists are saved on this device only. Download a backup file now and then. To restore, choose a backup file or paste its text below.</small><button class="go" onclick="dl()">Download backup file</button><label class="go" style="background:var(--mint2);text-align:center">Restore from file<input type="file" accept=".json,application/json" style="display:none" onchange="rf(this)"></label><textarea id="bt" rows="4" placeholder="…or paste backup text here"></textarea><button class="go" style="background:var(--mint2)" onclick="rs()">Restore from pasted text</button></div>`;sh.classList.add('on')}
 function dl(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='to-moo-lists-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function rf(i){const f=i.files[0];if(!f)return;const R=new FileReader();R.onload=()=>{bt.value=R.result;rs()};R.readAsText(f)}
